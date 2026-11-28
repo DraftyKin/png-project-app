@@ -1,56 +1,85 @@
-# Welcome to your Expo app 👋
+# PNG Project App
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Project management, recorded comms and contract control for construction firms in Papua New Guinea.
+Built with **Expo (React Native)** for Android and iOS, and **Supabase** for the database, logins and storage.
 
-## Get started
+> Every message recorded. Every decision checked. No work without sign-off.
 
-1. Install dependencies
+---
 
-   ```bash
-   npm install
-   ```
+## What works now (phase 1)
 
-2. Start the app
+| Area | What it does |
+|---|---|
+| Company sign-up | The first user creates a company and becomes its admin. Each company's data is walled off by row-level security. |
+| Command centre | Live tiles for projects, site diary, costs and people, plus a health strip (active jobs, budget used, diaries today). |
+| Projects | Create projects with a client, budget and dates. See spend against budget, recent diary entries and costs. |
+| Site diary | Daily weather, labour (workers × hours), plant hours per machine, issues and delays. |
+| Costs | Materials, plant hire, labour, subcontract and other costs, logged against a project, with category totals. |
+| People | Staff, subcontractors (with insurance expiry warnings) and client reps, with a recorded-comms consent flag. |
 
-   ```bash
-   npx expo start
-   ```
+The database already includes the tables and rules for phase 2: WhatsApp and email messages (write-once), decisions and contract checks, work packages, and the Approval to Commence sign-off (work cannot start until it is signed).
 
-In the output, you'll find options to open the app in a
+## Set up Supabase (about 10 minutes)
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+1. Create a free account at [supabase.com](https://supabase.com) and click **New project**. Pick the **Sydney** region, the closest to PNG.
+2. Open **SQL Editor**, paste the contents of `supabase/migrations/0001_init.sql`, and click **Run**.
+3. Open **Project Settings → API**. Copy the **Project URL** and the **publishable (anon) key**. Never use the `service_role` key in the app.
+4. In this folder, copy `.env.example` to `.env` and paste both values in.
+5. For quick testing, you can turn off **Authentication → Providers → Email → Confirm email**. Turn it back on before real users join.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Run the app
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Scan the QR code with **Expo Go** on your phone (Android or iPhone). Create your company, add a project, then log a diary entry and a cost.
 
-### Other setup steps
+Useful checks:
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npx tsc --noEmit      # type-check
+npx expo lint         # lint
+```
 
-## Learn more
+## How the code is laid out
 
-To learn more about developing your project with Expo, look at the following resources:
+```
+src/
+  app/                    Screens (Expo Router: each file is a route)
+    sign-in.tsx           Email and password sign-in
+    create-company.tsx    New company and admin account
+    (app)/                Signed-in area with the floating tab bar
+      index.tsx           Command centre
+      projects/           List, new, and project detail
+      diary/              Diary list and new entry
+      costs/              Cost list and new cost
+      people/             Team list and add a person
+  components/             UI kit (Hero, Card, Button, Field, Pill, TabBar) and icons
+  lib/                    Supabase client, auth context, theme tokens, data types
+supabase/migrations/      Database schema, security rules and business-rule triggers
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Security model
 
-## Join the community
+- Every row carries a `company_id`. Row-level security only lets members of that company read it.
+- Roles: `admin`, `project_manager`, `supervisor`, `member`, `subcontractor`, `client`. Only admins and PMs manage projects and people. Clients and subcontractors cannot see costs.
+- `messages` and `audit_log` are write-once: database triggers block edits and deletes, even from admins.
+- Every change to core records is written to `audit_log`.
+- A work package cannot move to "in progress" until its sign-off form is signed.
 
-Join our community of developers creating universal apps.
+## Roadmap
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+| Phase | Scope |
+|---|---|
+| 1 (this build) | Accounts, projects, site diary, costs, people |
+| 2 | Programme and milestones, risk register, stakeholders, Command centre live for all tiles |
+| 3 | WhatsApp Business Platform and Gmail/Outlook connection, recorded comms, decision detection |
+| 4 | Contract upload and AI contract check, variation drafts, Approval to Commence with e-signature |
+| 5 | Milestone reports (PDF), offline mode, talent directory and graduate placements |
+
+## Building for the app stores
+
+Use EAS Build (no Xcode or Android Studio needed): `npx eas-cli@latest build --platform android`. You need a Google Play developer account (US$25 once) for Android, and an Apple Developer account (US$99 a year) for iPhone.
